@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Crypto Alert Bot - Séquences de Bougies Consécutives</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .glass-card {
+            background: rgba(18, 25, 45, 0.85);
+            backdrop-filter: blur(14px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5), 0 0 0 1px rgba(66, 153, 225, 0.2);
+            padding: 1.5rem;
+            max-width: 680px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #F0B90B, #3b82f6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin: 0 0 0.25rem 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sub {
+            color: #8e9ac0;
+            margin-bottom: 1.5rem;
+            border-left: 3px solid #f0b90b;
+            padding-left: 12px;
+            font-size: 0.85rem;
+        }
+        .config-section {
+            background: #0f1422cc;
+            border-radius: 1.25rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .telegram-setup {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #bfc9e6;
+            letter-spacing: 0.3px;
+        }
+        input, select {
+            background: #010418;
+            border: 1px solid #2a345a;
+            padding: 12px 14px;
+            border-radius: 1rem;
+            color: white;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #f0b90b;
+            box-shadow: 0 0 0 2px rgba(240,185,11,0.3);
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 18px;
+        }
+        button {
+            background: #1f2a48;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 2rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        button.primary {
+            background: linear-gradient(95deg, #f0b90b, #e67e22);
+            color: #0b0e1a;
+            box-shadow: 0 4px 12px rgba(240,185,11,0.3);
+        }
+        button.success {
+            background: #10b981;
+        }
+        button.danger {
+            background: #dc2626;
+        }
+        button.secondary {
+            background: #2d3a62;
+        }
+        button:active { transform: scale(0.97); }
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 15px 0 10px;
+            flex-wrap: wrap;
+        }
+        .led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 6px #ef4444;
+            transition: 0.2s;
+        }
+        .led.active {
+            background: #10b981;
+            box-shadow: 0 0 8px #2ecc71;
+        }
+        .led.warning {
+            background: #f59e0b;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 0.75rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 8px 6px;
+            border-bottom: 1px solid #1e2a44;
+        }
+        th {
+            color: #90a1cf;
+        }
+        .coin-badge {
+            background: #1e2a3e;
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            display: inline-block;
+        }
+        .alert-history {
+            background: #050a17aa;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            margin-top: 1rem;
+            max-height: 210px;
+            overflow-y: auto;
+        }
+        .alert-item {
+            font-size: 0.75rem;
+            padding: 6px 0;
+            border-bottom: 1px solid #1f2a44;
+            color: #cbd5ff;
+        }
+        .footer {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 1rem;
+            color: #4c5a7a;
+        }
+        hr {
+            border-color: #1e2a48;
+            margin: 12px 0;
+        }
+        .monitor-label {
+            font-weight: bold;
+            margin-top: 10px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<div class="glass-card">
+    <h1>📡 Crypto Candle Sentinel</h1>
+    <div class="sub">BTC · ETH · SOL · XRP — Alertes Telegram séquences de bougies consécutives (même sens)</div>
+
+    <div class="config-section">
+        <div class="telegram-setup">
+            <div class="input-group">
+                <label>🤖 Token Bot Telegram</label>
+                <input type="text" id="botToken" placeholder="ex: 1234567890:AAFqwertyuiop..." >
+            </div>
+            <div class="input-group">
+                <label>📢 Chat ID (ton ID Telegram)</label>
+                <input type="text" id="chatId" placeholder="ex: 987654321 ou @username" >
+            </div>
+            <div class="button-group">
+                <button id="testAlertBtn" class="secondary">🔔 Tester l'alerte</button>
+                <button id="saveConfigBtn" class="primary">💾 Sauvegarder config</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-badge">
+        <span id="monitorLed" class="led"></span>
+        <span id="monitorStatusText">⏳ Surveillance inactive</span>
+        <button id="toggleMonitorBtn" class="success" style="margin-left:auto; padding:6px 14px;">▶️ Démarrer</button>
+    </div>
+
+    <!-- Paramètres seuils spécifiques -->
+    <div class="config-section">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div><label>📈 1min consécutives</label><input type="number" id="threshold1m" value="7" step="1" min="2" style="width:80px;"></div>
+            <div><label>📈 5min consécutives</label><input type="number" id="threshold5m" value="8" step="1" min="2" style="width:80px;"></div>
+            <div><label>📈 15min consécutives</label><input type="number" id="threshold15m" value="7" step="1" min="2" style="width:80px;"></div>
+        </div>
+        <div class="monitor-label">⚡ Crypto actives : BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT</div>
+    </div>
+
+    <!-- Tableau des compteurs en temps réel -->
+    <div style="background:#0a0f1ccc; border-radius: 1rem; padding: 8px 10px;">
+        <div style="display: flex; justify-content: space-between;"><span>🔍 Séquences actuelles (bougies haussières ➕ / baissières ➖)</span><span id="lastUpdateTime">--:--:--</span></div>
+        <div style="overflow-x: auto;">
+            <table id="countersTable">
+                <thead>
+                    <tr><th>Crypto</th><th>1min 🔥</th><th>5min 🔥</th><th>15min 🔥</th><th>Sens</th></tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="5">Chargement...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="alert-history">
+        <div style="display: flex; justify-content: space-between;"><span>📜 Historique alertes Telegram</span><button id="clearHistoryBtn" style="background: none; font-size:11px; padding: 2px 8px;">Effacer</button></div>
+        <div id="historyLogs">
+            <div class="alert-item">Aucune alerte pour l'instant</div>
+        </div>
+    </div>
+    <div class="footer">⚠️ Données Binance (WebSocket) · détection séquences ≥ seuil (même direction). Alerte envoyée UNIQUEMENT une fois par dépassement. Reset quand direction change ou bougie contraire.</div>
+</div>
+
+<script>
+    // ---------- CONFIGURATION ----------
+    let config = {
+        botToken: localStorage.getItem('tgBotToken') || '',
+        chatId: localStorage.getItem('tgChatId') || '',
+        thresholds: {
+            "1m": parseInt(localStorage.getItem('thr_1m') || '7'),
+            "5m": parseInt(localStorage.getItem('thr_5m') || '8'),
+            "15m": parseInt(localStorage.getItem('thr_15m') || '7')
+        }
+    };
+    const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT'];
+    const TIMEFRAMES = ['1m', '5m', '15m'];
+    
+    // structure pour stocker état des séquences: counters & last direction
+    // state[symbol][timeframe] = { count:0, direction: null, alerted: { 1m:false, 5m:false, 15m:false } }
+    let marketState = {};
+    let wsConnections = [];
+    let monitorActive = false;
+    let intervalKeepAlive = null;
+    let lastAlertMessages = []; // historique local JS
+    
+    // DOM elements
+    const botTokenInput = document.getElementById('botToken');
+    const chatIdInput = document.getElementById('chatId');
+    const thr1m = document.getElementById('threshold1m');
+    const thr5m = document.getElementById('threshold5m');
+    const thr15m = document.getElementById('threshold15m');
+    const toggleBtn = document.getElementById('toggleMonitorBtn');
+    const monitorLed = document.getElementById('monitorLed');
+    const monitorStatusText = document.getElementById('monitorStatusText');
+    const tableBody = document.getElementById('tableBody');
+    const lastUpdateSpan = document.getElementById('lastUpdateTime');
+    const historyDiv = document.getElementById('historyLogs');
+    const testBtn = document.getElementById('testAlertBtn');
+    const saveConfigBtn = document.getElementById('saveConfigBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    
+    // init inputs
+    botTokenInput.value = config.botToken;
+    chatIdInput.value = config.chatId;
+    thr1m.value = config.thresholds['1m'];
+    thr5m.value = config.thresholds['5m'];
+    thr15m.value = config.thresholds['15m'];
+    
+    // helper: update localStorage thresholds
+    function updateThresholds() {
+        config.thresholds['1m'] = parseInt(thr1m.value) || 7;
+        config.thresholds['5m'] = parseInt(thr5m.value) || 8;
+        config.thresholds['15m'] = parseInt(thr15m.value) || 7;
+        localStorage.setItem('thr_1m', config.thresholds['1m']);
+        localStorage.setItem('thr_5m', config.thresholds['5m']);
+        localStorage.setItem('thr_15m', config.thresholds['15m']);
+    }
+    
+    function saveTelegramConfig() {
+        config.botToken = botTokenInput.value.trim();
+        config.chatId = chatIdInput.value.trim();
+        localStorage.setItem('tgBotToken', config.botToken);
+        localStorage.setItem('tgChatId', config.chatId);
+        addHistoryMessage("✅ Configuration Telegram sauvegardée", "info");
+    }
+    
+    // Envoi message Telegram via API
+    async function sendTelegramMessage(message) {
+        if (!config.botToken || !config.chatId) {
+            console.warn("Token ou ChatID manquant");
+            addHistoryMessage("⚠️ Impossible d'envoyer: token ou chatID manquant", "error");
+            return false;
+        }
+        const url = `https://api.telegram.org/bot${config.botToken}/sendMessage`;
+        const payload = {
+            chat_id: config.chatId,
+            text: message,
+            parse_mode: 'HTML'
+        };
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (data.ok) {
+                addHistoryMessage(`📨 Alerte envoyée: ${message.substring(0, 80)}...`, "sent");
+                return true;
+            } else {
+                console.error("Telegram error", data);
+                addHistoryMessage(`❌ Erreur Telegram: ${data.description}`, "error");
+                return false;
+            }
+        } catch(e) {
+            console.error(e);
+            addHistoryMessage(`❌ Erreur réseau: ${e.message}`, "error");
+            return false;
+        }
+    }
+    
+    function addHistoryMessage(text, type="info") {
+        const time = new Date().toLocaleTimeString();
+        const entry = `[${time}] ${text}`;
+        lastAlertMessages.unshift(entry);
+        if (lastAlertMessages.length > 25) lastAlertMessages.pop();
+        renderHistory();
+    }
+    
+    function renderHistory() {
+        if (lastAlertMessages.length === 0) {
+            historyDiv.innerHTML = '<div class="alert-item">Aucune alerte pour l\'instant</div>';
+            return;
+        }
+        historyDiv.innerHTML = lastAlertMessages.map(msg => `<div class="alert-item">${escapeHtml(msg)}</div>`).join('');
+    }
+    
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    
+    // Mise à jour tableau compteurs
+    function renderCounters() {
+        if (!monitorActive) {
+            tableBody.innerHTML = '<tr><td colspan="5">⏸️ Surveillance arrêtée</td></tr>';
+            return;
+        }
+        let html = '';
+        for (let symbol of SYMBOLS) {
+            const symState = marketState[symbol] || {};
+            const row = `<tr>
+                <td><span class="coin-badge">${symbol.replace('USDT','')}</span></td>
+                <td>${symState['1m']?.count || 0}</td>
+                <td>${symState['5m']?.count || 0}</td>
+                <td>${symState['15m']?.count || 0}</td>
+                <td>${getDirectionSymbol(symState['1m']?.direction)}</td>
+            </tr>`;
+            html += row;
+        }
+        tableBody.innerHTML = html;
+        lastUpdateSpan.innerText = new Date().toLocaleTimeString();
+    }
+    
+    function getDirectionSymbol(dir) {
+        if(dir === 'up') return '📈 +';
+        if(dir === 'down') return '📉 -';
+        return '⚪ neutre';
+    }
+    
+    // Traitement d'une nouvelle bougie (close, high, low, open)
+    function processCandle(symbol, timeframe, candle) {
+        if (!monitorActive) return;
+        if (!marketState[symbol]) {
+            marketState[symbol] = {};
+        }
+        if (!marketState[symbol][timeframe]) {
+            marketState[symbol][timeframe] = { count: 0, direction: null, alerted: false };
+        }
+        const state = marketState[symbol][timeframe];
+        const isBullish = candle.close > candle.open;
+        const isBearish = candle.close < candle.open;
+        // cas égalité (open==close): on considère comme neutre = reset complet
+        if (candle.close === candle.open) {
+            if (state.count !== 0 || state.direction !== null) {
+                state.count = 0;
+                state.direction = null;
+                state.alerted = false;
+                addHistoryMessage(`🔄 ${symbol.replace('USDT','')} ${timeframe} : bougie neutre → séquence réinitialisée`, "info");
+                renderCounters();
+            }
+            return;
+        }
+        const currentDir = isBullish ? 'up' : 'down';
+        const threshold = config.thresholds[timeframe];
+        
+        if (state.direction === null) {
+            // première bougie
+            state.direction = currentDir;
+            state.count = 1;
+            state.alerted = false;
+        } 
+        else if (state.direction === currentDir) {
+            // même direction
+            state.count += 1;
+        } 
+        else {
+            // changement de direction => reset complet
+            state.direction = currentDir;
+            state.count = 1;
+            state.alerted = false;
+            addHistoryMessage(`🔄 ${symbol.replace('USDT','')} ${timeframe} : changement de direction (${currentDir === 'up' ? 'hausse' : 'baisse'}) - remise à zéro`, "info");
+        }
+        
+        // Vérification seuil + déclenchement alerte si non déjà alertée
+        if (state.count >= threshold && !state.alerted) {
+            state.alerted = true;
+            const coin = symbol.replace('USDT', '');
+            const dirText = state.direction === 'up' ? 'HAUSSIÈRE 📈' : 'BAISSIÈRE 📉';
+            const seuilMsg = `${state.count} bougies ${timeframe} consécutives ${dirText}`;
+            const alertMessage = `🚨 ALERTE CRYPTO SEQUENCE 🚨\n💰 ${coin} (${symbol})\n📊 ${seuilMsg}\n⏱️ Seuil: ${threshold} bougies consécutives\n🕒 ${new Date().toLocaleString()}`;
+            sendTelegramMessage(alertMessage);
+            addHistoryMessage(`🔔 ALERTE Déclenchée: ${coin} ${timeframe} - ${state.count} d'affilée ${state.direction === 'up' ? 'UP' : 'DOWN'}`, "alert");
+        }
+        renderCounters();
+    }
+    
+    // WebSocket Binance pour klines
+    function subscribeSymbol(symbol, timeframe) {
+        const streamName = `${symbol.toLowerCase()}@kline_${timeframe}`;
+        const wsUrl = `wss://stream.binance.com:9443/ws/${streamName}`;
+        const ws = new WebSocket(wsUrl);
+        ws.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.k) {
+                    const kline = data.k;
+                    const isFinal = kline.x; // bougie terminée
+                    if (isFinal) {
+                        const candle = {
+                            open: parseFloat(kline.o),
+                            high: parseFloat(kline.h),
+                            low: parseFloat(kline.l),
+                            close: parseFloat(kline.c),
+                            volume: parseFloat(kline.v),
+                            closeTime: kline.T
+                        };
+                        processCandle(symbol, timeframe, candle);
+                    }
+                }
+            } catch(e) { console.warn(e); }
+        };
+        ws.onerror = (err) => console.error(`WebSocket ${symbol} ${timeframe} error`, err);
+        ws.onclose = () => {
+            if (monitorActive) {
+                // tentative reconnexion simple après 3 secondes
+                setTimeout(() => { if(monitorActive) subscribeSymbol(symbol, timeframe); }, 3000);
+            }
+        };
+        return ws;
+    }
+    
+    function startMonitoring() {
+        if (monitorActive) stopMonitoring(false);
+        // reset state complet
+        marketState = {};
+        for(let sym of SYMBOLS) {
+            marketState[sym] = {};
+            for(let tf of TIMEFRAMES) {
+                marketState[sym][tf] = { count: 0, direction: null, alerted: false };
+            }
+        }
+        renderCounters();
+        // créer websockets
+        for(let sym of SYMBOLS) {
+            for(let tf of TIMEFRAMES) {
+                const ws = subscribeSymbol(sym, tf);
+                wsConnections.push(ws);
+            }
+        }
+        monitorActive = true;
+        monitorLed.className = 'led active';
+        monitorStatusText.innerText = '🟢 Surveillance active (WebSocket)';
+        toggleBtn.innerHTML = '⏸️ Arrêter';
+        toggleBtn.classList.remove('success');
+        toggleBtn.classList.add('danger');
+        addHistoryMessage("▶️ Surveillance démarrée - seuils requis: 1min≥7, 5min≥8, 15min≥7", "info");
+    }
+    
+    function stopMonitoring(resetUI = true) {
+        monitorActive = false;
+        for(let ws of wsConnections) {
+            if(ws && ws.readyState === WebSocket.OPEN) ws.close();
+        }
+        wsConnections = [];
+        if(resetUI) {
+            monitorLed.className = 'led';
+            monitorStatusText.innerText = '⏹️ Surveillance inactive';
+            toggleBtn.innerHTML = '▶️ Démarrer';
+            toggleBtn.classList.remove('danger');
+            toggleBtn.classList.add('success');
+            renderCounters();
+        }
+    }
+    
+    function toggleMonitor() {
+        if(monitorActive) {
+            stopMonitoring(true);
+        } else {
+            updateThresholds(); // maj seuils avant démarrage
+            startMonitoring();
+        }
+    }
+    
+    // test alerte telegram
+    async function testTelegramAlert() {
+        if (!config.botToken || !config.chatId) {
+            addHistoryMessage("❌ Impossible d'envoyer test: configurez bot token et chat ID", "error");
+            return;
+        }
+        const testMsg = "🧪 Crypto Candle Sentinel - Test réussi !\n✅ Votre bot fonctionne correctement.\nSurveillance des séquences BTC/ETH/SOL/XRP active.";
+        const ok = await sendTelegramMessage(testMsg);
+        if(ok) addHistoryMessage("📨 Message test envoyé avec succès", "sent");
+    }
+    
+    // Sauvegarde et event listeners
+    saveConfigBtn.addEventListener('click', () => {
+        saveTelegramConfig();
+        updateThresholds();
+    });
+    testBtn.addEventListener('click', testTelegramAlert);
+    toggleBtn.addEventListener('click', toggleMonitor);
+    clearHistoryBtn.addEventListener('click', () => {
+        lastAlertMessages = [];
+        renderHistory();
+    });
+    
+    // initial render
+    renderCounters();
+    // restore alert history from localstorage? simple pas nécessaire
+    // vérifier si des configs existent pour afficher msg
+    if(config.botToken && config.chatId) addHistoryMessage("Configuration Telegram chargée depuis stockage local.", "info");
+    else addHistoryMessage("⚠️ Configurez votre bot Telegram et chatID pour recevoir les alertes.", "warning");
+    
+    // auto render timer pour actualiser l'affichage des compteurs en continu
+    setInterval(() => { if(monitorActive) renderCounters(); }, 800);
+    
+    // Gestion clean avant fermeture
+    window.addEventListener('beforeunload', () => {
+        if(monitorActive) {
+            for(let ws of wsConnections) if(ws) ws.close();
+        }
+    });
+</script>
+</body>
+</html>
